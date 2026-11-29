@@ -2052,7 +2052,216 @@ BoxedSection:Toggle({
     end
 })
 
-            
+local Tab = Window:Tab({
+    Title = "Farm",
+    Icon = "tractor", -- optional
+})
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+local Config = {
+    AutoMoneyPC = false,
+    AutoMoneyBrick = false,
+    AutoMoneyPrompt = false
+}
+
+local function hasPlasterTool()
+    local char = LocalPlayer.Character
+    if char then
+        for _, v in ipairs(char:GetChildren()) do
+            if v:IsA("Tool") and v.Name == "ที่ฉาบปูน" then return true end
+        end
+    end
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    if bp then
+        for _, v in ipairs(bp:GetChildren()) do
+            if v:IsA("Tool") and v.Name == "ที่ฉาบปูน" then return true end
+        end
+    end
+    return false
+end
+
+local function getNearestPrompt(promptName, needTool)
+    if LocalPlayer:GetAttribute("IsWorking") == true then return nil end
+    if needTool and not hasPlasterTool() then return nil end
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    local nearest, nearestDist = nil, math.huge
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") and obj.Name == promptName and obj.Enabled then
+            local parent = obj.Parent
+            if parent and parent:GetAttribute("OnCooldown") ~= true then
+                local pos = parent:IsA("BasePart") and parent.Position
+                    or (parent:IsA("Model") and parent:GetPivot().Position)
+                if pos then
+                    local dist = (pos - hrp.Position).Magnitude
+                    if dist < nearestDist then
+                        nearestDist = dist
+                        nearest = {Prompt = obj, Position = pos, Dist = dist}
+                    end
+                end
+            end
+        end
+    end
+    return nearest
+end
+
+local function holdPrompt(prompt)
+    if not prompt or not prompt.Parent then return end
+    pcall(function() prompt:InputHoldBegin() end)
+    local start = tick()
+    local maxHold = math.max(prompt.HoldDuration or 1, 1.5) + 2
+    while tick() - start < maxHold do
+        task.wait(0.25)
+        if LocalPlayer:GetAttribute("IsWorking") == true then break end
+        if not (Config.AutoMoneyPC or Config.AutoMoneyBrick or Config.AutoMoneyPrompt) then break end
+    end
+    pcall(function() prompt:InputHoldEnd() end)
+    if LocalPlayer:GetAttribute("IsWorking") ~= true then
+        pcall(function() fireproximityprompt(prompt) end)
+    end
+end
+
+local function runFarmCycle(promptName, needTool, isEnabled)
+    if not isEnabled() then return end
+    if LocalPlayer:GetAttribute("IsWorking") == true then
+        while isEnabled() and LocalPlayer:GetAttribute("IsWorking") == true do task.wait(0.5) end
+        task.wait(1)
+        return
+    end
+    local target = getNearestPrompt(promptName, needTool)
+    if not target then return end
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum then return end
+    if needTool then
+        local tool = char:FindFirstChild("ที่ฉาบปูน")
+            or (LocalPlayer:FindFirstChild("Backpack") and LocalPlayer.Backpack:FindFirstChild("ที่ฉาบปูน"))
+        if tool and tool.Parent == LocalPlayer:FindFirstChild("Backpack") then
+            pcall(function() hum:EquipTool(tool) end)
+            task.wait(0.4)
+        end
+    end
+    if target.Dist > 7 then
+        hum:MoveTo(target.Position)
+        local t0 = tick()
+        repeat task.wait(0.25)
+        until (hrp.Position - target.Position).Magnitude < 5
+            or not isEnabled()
+            or LocalPlayer:GetAttribute("IsWorking") == true
+            or tick() - t0 > 12
+    end
+    if not isEnabled() or LocalPlayer:GetAttribute("IsWorking") == true then return end
+    if target.Prompt and target.Prompt.Parent and target.Prompt.Enabled then
+        holdPrompt(target.Prompt)
+    end
+    local waitStart = tick()
+    while isEnabled() and tick() - waitStart < 90 do
+        task.wait(0.5)
+        if LocalPlayer:GetAttribute("IsWorking") ~= true then
+            task.wait(1.2)
+            break
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.6)
+        if not (Config.AutoMoneyPC or Config.AutoMoneyBrick or Config.AutoMoneyPrompt) then continue end
+        pcall(function()
+            if Config.AutoMoneyPC then
+                runFarmCycle("Moneypc", false, function() return Config.AutoMoneyPC end)
+            end
+            if Config.AutoMoneyBrick then
+                runFarmCycle("Moneybrick", true, function() return Config.AutoMoneyBrick end)
+            end
+            if Config.AutoMoneyPrompt then
+                runFarmCycle("MoneyPrompt", false, function() return Config.AutoMoneyPrompt end)
+            end
+        end)
+    end
+end)
+
+local MoneyPCToggle = Tab:Toggle({
+    Title = "ออโต้ฟาร์มร้านคอม ",
+    Callback = function(state)
+        Config.AutoMoneyPC = state
+    end
+})
+
+local MoneyBrickToggle = Tab:Toggle({
+    Title = "ออโต้ฉาบปูน ",
+    Callback = function(state)
+        Config.AutoMoneyBrick = state
+    end
+})
+
+local MoneyPromptToggle = Tab:Toggle({
+    Title = "ออโต้จกปูน ",
+    Callback = function(state)
+        Config.AutoMoneyPrompt = state
+    end
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local Config = {
+    LockSpeed = false,
+    TargetSpeed = 22
+}
+
+RunService.RenderStepped:Connect(function()
+    pcall(function()
+        if Config.LockSpeed and LocalPlayer.Character then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.WalkSpeed ~= Config.TargetSpeed then
+                hum.WalkSpeed = Config.TargetSpeed
+            end
+        end
+    end)
+end)
+
+local SpeedToggle = Tab:Toggle({
+    Title = "ล็อกความเร็วตัวละคร",
+    Callback = function(state)
+        Config.LockSpeed = state
+        pcall(function()
+            if LocalPlayer.Character then
+                local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.WalkSpeed = state and Config.TargetSpeed or 16
+                end
+            end
+        end)
+    end
+})
+
+local SpeedSlider = Tab:Slider({
+    Title = "ความเร็วตัวละคร",
+    Value = {
+        Min = 16,
+        Max = 100,
+        Default = Config.TargetSpeed
+    },
+    Callback = function(value)
+        Config.TargetSpeed = value
+        pcall(function()
+            if Config.LockSpeed and LocalPlayer.Character then
+                local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.WalkSpeed = value
+                end
+            end
+        end)
+    end
+})
+
 Window:EditOpenButton({
     Title = "Open Example UI",
     Icon = "rbxassetid://131288947379751",
