@@ -2051,6 +2051,14 @@ BoxedSection:Toggle({
         end
     end
 })
+local BoxedSection = Tab:Section({
+    Title = "Important Settings",
+    Box = true,
+    BoxBorder = true,
+    Icon = "alert-circle",
+    Opened = false
+})
+ 
 
 local Tab = Window:Tab({
     Title = "Farm",
