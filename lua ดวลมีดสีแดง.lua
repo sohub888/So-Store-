@@ -2052,13 +2052,146 @@ BoxedSection:Toggle({
     end
 })
 local BoxedSection = Tab:Section({
-    Title = "Important Settings",
+    Title = "Customize guns",
     Box = true,
     BoxBorder = true,
-    Icon = "alert-circle",
+    Icon = "paint-gun",
     Opened = false
 })
- 
+BoxedSection:Toggle({
+    Title = "gun rgb",
+    Locked = false,
+    Callback = function()
+       loadstring(game:HttpGet(" https://raw.githubusercontent.com/pppp570/Roblox/refs/heads/main/Rgb ", true))()
+    end
+})
+BoxedSection:Toggle({
+    Title = "sound gun",
+    Locked = false,
+    Callback = function()
+        -- Services
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- ตั้งค่าเสียงที่ต้องการ
+local NEW_SOUND_ID = "rbxassetid://8561500387" -- เสียงเลเซอร์
+local VOLUME = 1.5
+local SPEED = 1.2
+
+-- ฟังก์ชันเปลี่ยนเสียงใน Tool
+local function changeSoundsInTool(tool)
+	if not tool:IsA("Tool") then return end
+
+	for _, obj in ipairs(tool:GetDescendants()) do
+		if obj:IsA("Sound") then
+			-- เงื่อนไข: ถ้าเป็นเสียงยิง (ปรับได้)
+			if string.find(obj.Name:lower(), "shoot")
+			or string.find(obj.Name:lower(), "fire")
+			or string.find(obj.Name:lower(), "shot") then
+				
+				obj.SoundId = NEW_SOUND_ID
+				obj.Volume = VOLUME
+				obj.PlaybackSpeed = SPEED
+			end
+		end
+	end
+end
+
+-- ตรวจ Backpack
+local function watchBackpack()
+	local backpack = player:WaitForChild("Backpack")
+
+	for _, tool in ipairs(backpack:GetChildren()) do
+		changeSoundsInTool(tool)
+	end
+
+	backpack.ChildAdded:Connect(function(tool)
+		task.wait(0.1)
+		changeSoundsInTool(tool)
+	end)
+end
+
+-- ตรวจ Character (ตอนถือ)
+local function watchCharacter(character)
+	for _, tool in ipairs(character:GetChildren()) do
+		changeSoundsInTool(tool)
+	end
+
+	character.ChildAdded:Connect(function(tool)
+		task.wait(0.1)
+		changeSoundsInTool(tool)
+	end)
+end
+
+-- เริ่มทำงาน
+watchBackpack()
+
+if player.Character then
+	watchCharacter(player.Character)
+end
+
+player.CharacterAdded:Connect(watchCharacter)
+    end
+})
+BoxedSection:Toggle({
+    Title = "rgb gun 2 ",
+    Locked = false,
+    Callback = function()
+        -- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- ปรับค่าได้
+local RGBSpeed = 0.4 -- ความเร็วสีรุ้ง
+
+local Hue = 0
+
+-- หา Tool ที่กำลังถือ
+local function GetEquippedTool()
+	local char = player.Character
+	if not char then return nil end
+
+	for _, v in ipairs(char:GetChildren()) do
+		if v:IsA("Tool") then
+			return v
+		end
+	end
+	return nil
+end
+
+-- ปรับ Material + RGB ให้ Tool
+local function ApplyToTool(tool)
+	if not tool then return end
+
+	for _, obj in ipairs(tool:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			obj.Material = Enum.Material.ForceField
+			obj.Color = Color3.fromHSV(Hue, 1, 1)
+		end
+	end
+end
+
+-- Loop RGB
+RunService.RenderStepped:Connect(function(dt)
+	Hue += dt * RGBSpeed
+	if Hue > 1 then
+		Hue = 0
+	end
+
+	local tool = GetEquippedTool()
+	if tool then
+		ApplyToTool(tool)
+	end
+end)
+
+-- รองรับตอนเกิดใหม่
+player.CharacterAdded:Connect(function()
+	Hue = 0
+end)
+    end
+})
 
 local Tab = Window:Tab({
     Title = "Farm",
