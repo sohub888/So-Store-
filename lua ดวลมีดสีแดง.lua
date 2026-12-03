@@ -479,7 +479,7 @@ local FastGunButton = Tab:Button({
                 
                 
                 g.DelayBeforeFiring = 0.01    -- หน่วงเวลาก่อนเริ่มยิง
-                g.BulletSpeed = 2000         -- ความเร็วกระสุน
+                g.BulletSpeed = 500         -- ความเร็วกระสุน
                 
                 -- ปรับอัตราการยิงรัวเพิ่มเติม (ถ้ามี)
                 if g.FireRate then g.FireRate = 0.01 end
